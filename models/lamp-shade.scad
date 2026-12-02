@@ -1,9 +1,9 @@
-// Lamp Shade V0.17 -- dimensional prototype, not installation qualified.
+// Lamp Shade V0.18 -- dimensional prototype, not installation qualified.
 // Z=0 at ceiling-facing upper lip; dome points upward in print coordinates.
 mode="full"; // [full:ring]
-od=228; height=75; t=2; wall_inset=12; overhang=3; clear_h=11;
+od=228; height=75; t=2; wall_inset=12; overhang=2.5; clear_h=11;
 slot_outer=34; slot_inner=19; slot_back=21; corner_r=0.5;
-ramp_chord=72; ramp_left_h=4; ramp_depth=3; ramp_entry=6;
+ramp_arc=89; // A-to-B circumferential length at nominal outside wall ramp_left_h=4; ramp_depth=3; ramp_entry=6;
 recess_h=4; recess_depth=1.5; lock_count=3; lock_phase=0;
 N=720;
 R=od/2; rw=R-wall_inset; ri=rw-t; H=clear_h+2*t;
@@ -12,20 +12,21 @@ function clamp(x,a,b)=min(max(x,a),b);
 function smooth(x)=let(u=clamp(x,0,1)) u*u*(3-2*u);
 function ang(ch,r)=2*asin(ch/(2*r));
 si=ang(slot_inner,rw)/2; so=ang(slot_outer,rw)/2;
-ra=ang(ramp_chord,rw); ea=ang(ramp_entry,rw);
+ra=ramp_arc/rw*180/PI; ea=ang(ramp_entry,rw);
+ramp_end=-recess_half_angle;
+ramp_start=ramp_end-ra;
 function local(a)=((a-lock_phase+180/lock_count)% (360/lock_count)+360/lock_count)%(360/lock_count)-180/lock_count;
 function u(a)=-local(a);
 function rounded_linear(x,w,b)= x<=0?0:x>=w?1:b<=0?x/w:x<b?x*x/(2*b*(w-b)):x>w-b?1-(w-x)*(w-x)/(2*b*(w-b)):(x-b/2)/(w-b);
 function slot(a)=slot_shift*rounded_linear(so-abs(u(a)),so-si,min((so-si)/3,corner_r/rw*180/PI));
-// V0.17: preserve ramp start and radial envelope; finish the rising
-// upper edge exactly at the left boundary of the rectangular recess.
-function ramp_fraction(a)=clamp((u(a)+si+ra)/(si+ra-recess_half_angle),0,1);
+// V0.18: lengthen A-to-B toward the left; keep B fixed.
+function ramp_fraction(a)=clamp((u(a)-ramp_start)/ra,0,1);
 function ramp_h(a)=ramp_left_h+(clear_h-ramp_left_h)*ramp_fraction(a);
 // Rising portion ends at the left inner tab edge; continue beneath tab.
 // Follow the same rounded RHS return as the upper lip.
 // Keep the 3 mm plateau. On the RHS, hold depth until the tab's
 // return reaches that depth, then follow its actual radial path.
-function ramp_rad(a)=ramp_depth*clamp((u(a)+si+ra)/ea,0,1)*
+function ramp_rad(a)=ramp_depth*clamp((u(a)-ramp_start)/ea,0,1)*
     (u(a)<=si?1:min(ramp_depth,slot(a))/ramp_depth);
 // V0.11 diagnostic: only the accepted V0.8 ramp defines the wall.
 // Keep slot() solely as the reference for the unchanged RHS return.
@@ -45,8 +46,10 @@ function tab_half_angle(lo=0,hi=so,n=32)=n==0?(lo+hi)/2:
 recess_half_angle=tab_half_angle();
 recess_enabled=true;
 recess_edge=0.5;
+recess_left_entry=8; // provisional circumferential transition, LHS only
 function recess_offset(a,z)=recess_enabled && z>=t && z<t+recess_h ?
-    recess_depth*smooth((recess_half_angle-abs(u(a)))/(recess_edge/rw*180/PI))*
+    recess_depth*smooth((u(a)+recess_half_angle)/(recess_left_entry/rw*180/PI))*
+    smooth((recess_half_angle-u(a))/(recess_edge/rw*180/PI))*
     smooth((t+recess_h-z)/recess_edge) : 0;
 function shift(a,z)=ramp_wall_shift(a,z)+recess_offset(a,z);
 // V0.13: lip-only tab. Use the accepted ramp's RHS return exactly.
