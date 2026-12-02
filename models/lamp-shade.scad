@@ -1,9 +1,9 @@
-// Lamp Shade V0.18 -- dimensional prototype, not installation qualified.
+// Lamp Shade V0.19 -- dimensional prototype, not installation qualified.
 // Z=0 at ceiling-facing upper lip; dome points upward in print coordinates.
 mode="full"; // [full:ring]
 od=228; height=75; t=2; wall_inset=12; overhang=2.5; clear_h=11;
 slot_outer=34; slot_inner=19; slot_back=21; corner_r=0.5;
-ramp_arc=89; // A-to-B circumferential length at nominal outside wall
+ramp_arc=81; // A-to-B circumferential length at nominal outside wall
 ramp_left_h=4; ramp_depth=3; ramp_entry=6;
 recess_h=4; recess_depth=1.5; lock_count=3; lock_phase=0;
 N=720;
@@ -18,7 +18,7 @@ function local(a)=((a-lock_phase+180/lock_count)% (360/lock_count)+360/lock_coun
 function u(a)=-local(a);
 function rounded_linear(x,w,b)= x<=0?0:x>=w?1:b<=0?x/w:x<b?x*x/(2*b*(w-b)):x>w-b?1-(w-x)*(w-x)/(2*b*(w-b)):(x-b/2)/(w-b);
 function slot(a)=slot_shift*rounded_linear(so-abs(u(a)),so-si,min((so-si)/3,corner_r/rw*180/PI));
-// V0.18: lengthen A-to-B toward the left; keep B fixed.
+// V0.19: shorten A-to-B by 8 mm; keep B fixed.
 function ramp_fraction(a)=clamp((u(a)-ramp_start)/ra,0,1);
 function ramp_h(a)=ramp_left_h+(clear_h-ramp_left_h)*ramp_fraction(a);
 // Rising portion ends at the left inner tab edge; continue beneath tab.
@@ -60,6 +60,18 @@ function shift(a,z)=ramp_wall_shift(a,z)+recess_offset(a,z);
 function lip_tab_shift(a)=min(ramp_depth,slot(a));
 function lip_inner(a)=ri-lip_tab_shift(a);
 function lip_outer(a)=rw+overhang-lip_tab_shift(a);
+// V0.19: round the inward top corner only, tangent to the existing
+// inner wall bevel and upper lip face. Setback is along each adjacent
+// edge, not a circular radius. Preserve every wall sample and outer edge.
+lip_inner_round=1.5;
+lip_round_steps=8;
+function lip_inner_curve(a)=
+    let(v=[lip_inner(a),0],
+        w=[ri-shift(a,t),t],
+        p0=v+(w-v)*min(lip_inner_round/norm(w-v),0.95),
+        p1=v+[min(lip_inner_round,(lip_outer(a)-lip_inner(a))*0.95),0])
+    [for(i=[0:lip_round_steps]) let(f=i/lip_round_steps)
+        p0*(1-f)*(1-f)+v*2*f*(1-f)+p1*f*f];
 zs=[for(j=[0:44]) t+clear_h*j/44];
 function ring_section(a)=concat(
  [[lip_outer(a),0],[lip_outer(a),t]],
@@ -67,7 +79,7 @@ function ring_section(a)=concat(
  [[R-1,t+clear_h],[R,t+clear_h+0.6],[R,H-0.6],[R-1,H]],
  [[ri,H]],
  [for(j=[len(zs)-1:-1:0]) [ri-shift(a,zs[j]),zs[j]]],
- [[lip_inner(a),0]]);
+ lip_inner_curve(a));
 function xyz(p,a)=[p[0]*cos(a),p[0]*sin(a),p[1]];
 function section(a)=mode=="ring"?ring_section(a):full_section(a);
 profile=[[0,0],[25,1.8],[50,7.2],[75,18.2],[90,28.8],[100,37.8],[105,43.2],[110,49.4],[112,53],[113.4,56],[114,59.5]];
@@ -82,7 +94,7 @@ function full_section(a)=let(q=ring_section(a)) concat(
  [for(i=[0:len(P)-2]) if(inner(i)[1]>H+0.1) inner(i)],
  [[R-t,H],[ri,H]],
  [for(j=[len(zs)-1:-1:0]) [ri-shift(a,zs[j]),zs[j]]],
- [[lip_inner(a),0]]);
+ lip_inner_curve(a));
 module model(){
  pts=[for(i=[0:N-1]) each [for(p=section(i*360/N)) xyz(p,i*360/N)]];
  faces=[for(i=[0:N-1],j=[0:M-1]) each let(a=i*M+j,b=i*M+(j+1)%M,c=((i+1)%N)*M+(j+1)%M,d=((i+1)%N)*M+j)
