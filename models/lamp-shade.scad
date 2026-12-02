@@ -3,7 +3,8 @@
 mode="full"; // [full:ring]
 od=228; height=75; t=2; wall_inset=12; overhang=2.5; clear_h=11;
 slot_outer=34; slot_inner=19; slot_back=21; corner_r=0.5;
-ramp_arc=89; // A-to-B circumferential length at nominal outside wall ramp_left_h=4; ramp_depth=3; ramp_entry=6;
+ramp_arc=89; // A-to-B circumferential length at nominal outside wall
+ramp_left_h=4; ramp_depth=3; ramp_entry=6;
 recess_h=4; recess_depth=1.5; lock_count=3; lock_phase=0;
 N=720;
 R=od/2; rw=R-wall_inset; ri=rw-t; H=clear_h+2*t;
