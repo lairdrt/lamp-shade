@@ -13,8 +13,6 @@ function smooth(x)=let(u=clamp(x,0,1)) u*u*(3-2*u);
 function ang(ch,r)=2*asin(ch/(2*r));
 si=ang(slot_inner,rw)/2; so=ang(slot_outer,rw)/2;
 ra=ramp_arc/rw*180/PI; ea=ang(ramp_entry,rw);
-ramp_end=-recess_half_angle;
-ramp_start=ramp_end-ra;
 function local(a)=((a-lock_phase+180/lock_count)% (360/lock_count)+360/lock_count)%(360/lock_count)-180/lock_count;
 function u(a)=-local(a);
 function rounded_linear(x,w,b)= x<=0?0:x>=w?1:b<=0?x/w:x<b?x*x/(2*b*(w-b)):x>w-b?1-(w-x)*(w-x)/(2*b*(w-b)):(x-b/2)/(w-b);
@@ -44,6 +42,8 @@ function tab_half_angle(lo=0,hi=so,n=32)=n==0?(lo+hi)/2:
     let(m=(lo+hi)/2, d=slot_shift*rounded_linear(so-m,so-si,min((so-si)/3,corner_r/rw*180/PI)))
     d>ramp_depth ? tab_half_angle(m,hi,n-1) : tab_half_angle(lo,m,n-1);
 recess_half_angle=tab_half_angle();
+ramp_end=-recess_half_angle;
+ramp_start=ramp_end-ra;
 recess_enabled=true;
 recess_edge=0.5;
 recess_left_entry=8; // provisional circumferential transition, LHS only
