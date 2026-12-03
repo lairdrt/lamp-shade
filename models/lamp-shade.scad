@@ -1,4 +1,4 @@
-// Lamp Shade V0.19 -- dimensional prototype, not installation qualified.
+// Lamp Shade V0.20 -- dimensional prototype, not installation qualified.
 // Z=0 at ceiling-facing upper lip; dome points upward in print coordinates.
 mode="full"; // [full:ring]
 od=228; height=75; t=2; wall_inset=12; overhang=2.5; clear_h=11;
@@ -47,10 +47,10 @@ ramp_end=-recess_half_angle;
 ramp_start=ramp_end-ra;
 recess_enabled=true;
 recess_edge=0.5;
-recess_left_entry=8; // provisional circumferential transition, LHS only
+recess_left_entry=8; // shared circumferential transition on both sides
 function recess_offset(a,z)=recess_enabled && z>=t && z<t+recess_h ?
     recess_depth*smooth((u(a)+recess_half_angle)/(recess_left_entry/rw*180/PI))*
-    smooth((recess_half_angle-u(a))/(recess_edge/rw*180/PI))*
+    smooth((recess_half_angle-u(a))/(recess_left_entry/rw*180/PI))*
     smooth((t+recess_h-z)/recess_edge) : 0;
 function shift(a,z)=ramp_wall_shift(a,z)+recess_offset(a,z);
 // V0.13: lip-only tab. Use the accepted ramp's RHS return exactly.
