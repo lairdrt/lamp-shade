@@ -1,4 +1,4 @@
-// Lamp Shade V0.20 -- dimensional prototype, not installation qualified.
+// Lamp Shade V0.21 -- dimensional prototype, not installation qualified.
 // Z=0 at ceiling-facing upper lip; dome points upward in print coordinates.
 mode="full"; // [full:ring]
 od=228; height=75; t=2; wall_inset=12; overhang=2.5; clear_h=11;
@@ -48,10 +48,16 @@ ramp_start=ramp_end-ra;
 recess_enabled=true;
 recess_edge=0.5;
 recess_left_entry=8; // shared circumferential transition on both sides
-function recess_offset(a,z)=recess_enabled && z>=t && z<t+recess_h ?
-    recess_depth*smooth((u(a)+recess_half_angle)/(recess_left_entry/rw*180/PI))*
+// V0.21: move only the recess LHS by 4 mm at the nominal wall radius.
+// Keep the original angular anchor for the ramp and tab unchanged.
+recess_extend_left=4;
+function recess_profile(a,z,extra)=recess_enabled && z>=t && z<t+recess_h ?
+    recess_depth*smooth((u(a)+recess_half_angle+extra/rw*180/PI)/(recess_left_entry/rw*180/PI))*
     smooth((recess_half_angle-u(a))/(recess_left_entry/rw*180/PI))*
     smooth((t+recess_h-z)/recess_edge) : 0;
+function recess_offset(a,z)=recess_profile(a,z,recess_extend_left);
+// Freeze the V0.20 lip curve, which formerly inherited recess displacement.
+function lip_reference_shift(a)=ramp_wall_shift(a,t)+recess_profile(a,t,0);
 function shift(a,z)=ramp_wall_shift(a,z)+recess_offset(a,z);
 // V0.13: lip-only tab. Use the accepted ramp's RHS return exactly.
 // Limit the tab displacement to the ramp depth to avoid a reversed
@@ -67,7 +73,7 @@ lip_inner_round=1.5;
 lip_round_steps=8;
 function lip_inner_curve(a)=
     let(v=[lip_inner(a),0],
-        w=[ri-shift(a,t),t],
+        w=[ri-lip_reference_shift(a),t],
         p0=v+(w-v)*min(lip_inner_round/norm(w-v),0.95),
         p1=v+[min(lip_inner_round,(lip_outer(a)-lip_inner(a))*0.95),0])
     [for(i=[0:lip_round_steps]) let(f=i/lip_round_steps)
