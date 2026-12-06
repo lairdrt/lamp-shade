@@ -1,4 +1,4 @@
-// Lamp Shade V0.21 -- dimensional prototype, not installation qualified.
+// Lamp Shade V0.22 -- dimensional prototype, not installation qualified.
 // Z=0 at ceiling-facing upper lip; dome points upward in print coordinates.
 mode="full"; // [full:ring]
 od=228; height=75; t=2; wall_inset=12; overhang=2.5; clear_h=11;
@@ -59,6 +59,18 @@ function recess_offset(a,z)=recess_profile(a,z,recess_extend_left);
 // Freeze the V0.20 lip curve, which formerly inherited recess displacement.
 function lip_reference_shift(a)=ramp_wall_shift(a,t)+recess_profile(a,t,0);
 function shift(a,z)=ramp_wall_shift(a,z)+recess_offset(a,z);
+// V0.22: back the sloping ramp shoulder from the outside only.
+// Keep the entire inner contact profile, lip, recess function and ramp
+// anchors unchanged. Delay the outer shoulder axially by up to 1.2 mm.
+// Fade out over the last 4 mm of ramp and at the upper lip junction.
+ramp_backing=1.2;
+ramp_backing_end_fade=4;
+function ramp_backing_delta(a,z)=
+    let(d=ramp_backing*smooth((ramp_end-u(a))/(ramp_backing_end_fade/rw*180/PI)))
+    u(a)>ramp_start && u(a)<ramp_end ?
+        max(0,ramp_wall_shift(a,z)-ramp_wall_shift(a,z-d))*
+        smooth((z-t)/0.5)*smooth((t+clear_h-z)/0.5) : 0;
+function outer_wall_radius(a,z)=rw-shift(a,z)+ramp_backing_delta(a,z);
 // V0.13: lip-only tab. Use the accepted ramp's RHS return exactly.
 // Limit the tab displacement to the ramp depth to avoid a reversed
 // underside or an oversized bevel where the lip joins the wall.
@@ -81,7 +93,7 @@ function lip_inner_curve(a)=
 zs=[for(j=[0:44]) t+clear_h*j/44];
 function ring_section(a)=concat(
  [[lip_outer(a),0],[lip_outer(a),t]],
- [for(z=zs) [rw-shift(a,z),z]],
+ [for(z=zs) [outer_wall_radius(a,z),z]],
  [[R-1,t+clear_h],[R,t+clear_h+0.6],[R,H-0.6],[R-1,H]],
  [[ri,H]],
  [for(j=[len(zs)-1:-1:0]) [ri-shift(a,zs[j]),zs[j]]],
